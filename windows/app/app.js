@@ -2987,8 +2987,43 @@
         try { playNotificationBeep(); } catch (e) {}
       }, 3000);
     }
+    let callRingbackTimer = null;
+    function playRingbackPulse() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.035, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.15);
+        gain.connect(ctx.destination);
+        [440, 480].forEach(freq => {
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          osc.connect(gain);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 1.15);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1300);
+      } catch (e) {}
+    }
+    function startOutgoingRingback() {
+      stopCallRingtone();
+      playRingbackPulse();
+      let ticks = 0;
+      callRingbackTimer = setInterval(() => {
+        ticks++;
+        if (ticks > 13 || !state.activeCall || state.activeCall.status !== "ringing") {
+          stopCallRingtone();
+          return;
+        }
+        playRingbackPulse();
+      }, 3500);
+    }
     function stopCallRingtone() {
       if (callRingtoneTimer) { clearInterval(callRingtoneTimer); callRingtoneTimer = null; }
+      if (callRingbackTimer) { clearInterval(callRingbackTimer); callRingbackTimer = null; }
     }
     function maybeNotifyIncomingCall(call, peerName, isVideo) {
       if (!call || !call.caller) return false;
@@ -3345,6 +3380,7 @@
           document.getElementById("callOverlayAvatar").textContent = (peerName || "?").substring(0, 1).toUpperCase();
           document.getElementById("callOverlayStatus").textContent = "Calling…";
           document.getElementById("desktopVideoStage").classList.toggle("hidden", !isVideo);
+          startOutgoingRingback();
           fetch(SUPABASE_URL + "/functions/v1/push", {
             method: "POST",
             headers: authHeaders(),

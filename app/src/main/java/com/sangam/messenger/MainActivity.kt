@@ -489,6 +489,14 @@ private fun SangamAppRoot() {
                                 }
                                 "declined", "ended", null -> {
                                     Push.cancelCallNotification(rootContext, cur.caller)
+                                    if (!incomingActive && st == "ended") {
+                                        Push.showMissedCallNotification(
+                                            rootContext,
+                                            cur.caller,
+                                            incomingName,
+                                            cur.kind == "video"
+                                        )
+                                    }
                                     dismissedCallId = cur.id
                                     if (Push.activeCallId == cur.id) {
                                         Push.activeCallId = null

@@ -370,3 +370,32 @@ function makeSandbox() {
   }
   console.log('PASS: v2.15.4 call fixes (multi-device trusted keys, attacker rejection, high-priority call push, CallStyle cancel, non-blocking WebRTC, glare resolution)');
 })().catch(e => { console.error(e); process.exit(1); });
+
+
+// --- v2.15.5 Polish & Green CI Regression Checks ---
+(function runV2155Checks() {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..');
+  const ci = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  if (!ci.includes('CFLAGS: "-Wno-int-conversion"')) {
+    throw new Error('ci.yml missing CFLAGS=-Wno-int-conversion for python-axolotl-curve25519');
+  }
+  const cs = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/ui/CallScreen.kt'), 'utf8');
+  if (!cs.includes('TONE_SUP_RINGTONE') || !cs.includes('TYPE_BLUETOOTH_SCO') || !cs.includes('hasExternalAudioDevice')) {
+    throw new Error('CallScreen.kt missing outgoing ringback tone or Bluetooth/wired headset routing');
+  }
+  const pushKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/push/Push.kt'), 'utf8');
+  if (!pushKt.includes('fun showMissedCallNotification') || !pushKt.includes('CATEGORY_MISSED_CALL')) {
+    throw new Error('Push.kt missing showMissedCallNotification');
+  }
+  const ma = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/MainActivity.kt'), 'utf8');
+  if (!ma.includes('Push.showMissedCallNotification')) {
+    throw new Error('MainActivity.kt missing missed call notification trigger');
+  }
+  const appJs = fs.readFileSync(path.join(repoRoot, 'windows/app/app.js'), 'utf8');
+  if (!appJs.includes('function startOutgoingRingback') || !appJs.includes('callRingbackTimer')) {
+    throw new Error('windows/app/app.js missing outgoing ringback tone');
+  }
+  console.log('PASS: v2.15.5 polish (green CI CFLAGS, Android/Windows ringback, Bluetooth audio routing, missed-call notification)');
+})();

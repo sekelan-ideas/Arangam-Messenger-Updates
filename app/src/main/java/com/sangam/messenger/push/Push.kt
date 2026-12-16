@@ -58,6 +58,47 @@ object Push {
         }
     }
 
+    /** Show a clean Missed Call notification when an incoming call ends before being answered. */
+    fun showMissedCallNotification(
+        context: android.content.Context,
+        peerId: String,
+        peerName: String,
+        isVideo: Boolean
+    ) {
+        if (peerId.isBlank()) return
+        if (Sangam.isChatMuted(peerId) || Sangam.isBlocked(peerId)) return
+        runCatching {
+            val manager = context.getSystemService(
+                android.content.Context.NOTIFICATION_SERVICE
+            ) as NotificationManager
+            manager.createNotificationChannel(channel())
+            val open = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("sangam://chat?id=" + peerId)
+            )
+            val pending = PendingIntent.getActivity(
+                context,
+                peerId.hashCode() + 19,
+                open,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val label = if (isVideo) "Missed video call" else "Missed voice call"
+            val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_sangam)
+                .setColor(TEAL)
+                .setSubText("Sangam")
+                .setContentTitle(peerName.ifBlank { "Sangam friend" })
+                .setContentText(label)
+                .setAutoCancel(true)
+                .setContentIntent(pending)
+                .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setShowWhen(true)
+                .build()
+            manager.notify(peerId.hashCode() + 19, notif)
+        }
+    }
+
     const val CHANNEL_ID = "sangam_messages"
     const val CALL_CHANNEL_ID = "sangam_calls"
 

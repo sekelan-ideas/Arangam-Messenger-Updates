@@ -49,6 +49,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install python-axolotl reference implementation
+        env:
+          CFLAGS: "-Wno-int-conversion"
         run: |
           pip install --upgrade pip
           pip install python-axolotl cryptography protobuf

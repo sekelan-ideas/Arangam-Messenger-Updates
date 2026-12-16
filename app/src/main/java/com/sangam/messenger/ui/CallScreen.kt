@@ -64,7 +64,7 @@ fun CallScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     var seconds by remember { mutableLongStateOf(0L) }
     var muted by remember { mutableStateOf(false) }
-    var speaker by remember(isVideo) { mutableStateOf(isVideo) }
+    var speaker by remember(isVideo) { mutableStateOf(isVideo && !hasExternalAudioDevice(context)) }
     var cameraOn by remember(isVideo) { mutableStateOf(isVideo) }
     var connLabel by remember { mutableStateOf("") }
     var remoteVideoReady by remember { mutableStateOf(false) }
@@ -131,6 +131,24 @@ fun CallScreen(
             }.getOrNull()
         } else null
         onDispose { runCatching { ringtone?.stop() } }
+    }
+
+    // Play a soft outgoing ringback tone while waiting for the peer to answer.
+    LaunchedEffect(incoming, active) {
+        if (!incoming && !active) {
+            val toneGen = runCatching {
+                android.media.ToneGenerator(android.media.AudioManager.STREAM_VOICE_CALL, 55)
+            }.getOrNull()
+            try {
+                while (true) {
+                    runCatching { toneGen?.startTone(android.media.ToneGenerator.TONE_SUP_RINGTONE, 1200) }
+                    delay(3500)
+                }
+            } finally {
+                runCatching { toneGen?.stopTone() }
+                runCatching { toneGen?.release() }
+            }
+        }
     }
 
     // Boot peer-to-peer WebRTC (DTLS-SRTP) once call is active
@@ -425,19 +443,54 @@ private fun formatCallDuration(seconds: Long): String {
     return (if (m < 10) "0" else "") + m + ":" + (if (s < 10) "0" else "") + s
 }
 
+private fun hasExternalAudioDevice(context: android.content.Context): Boolean = runCatching {
+    val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        am.availableCommunicationDevices.any { dev ->
+            dev.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                dev.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                dev.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                dev.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+        }
+    } else {
+        @Suppress("DEPRECATION")
+        am.isBluetoothScoOn || am.isWiredHeadsetOn
+    }
+}.getOrDefault(false)
+
 private fun setCallSpeaker(context: android.content.Context, speakerOn: Boolean) {
     runCatching {
         val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        @Suppress("DEPRECATION")
-        am.isSpeakerphoneOn = speakerOn
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            if (!speakerOn) {
-                am.clearCommunicationDevice()
-            } else {
-                val dev = am.availableCommunicationDevices.firstOrNull {
+            val devices = am.availableCommunicationDevices
+            if (speakerOn) {
+                val spk = devices.firstOrNull {
                     it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
                 }
-                if (dev != null) am.setCommunicationDevice(dev)
+                if (spk != null) am.setCommunicationDevice(spk)
+            } else {
+                val preferred = devices.firstOrNull {
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
+                } ?: devices.firstOrNull {
+                    it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                        it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+                }
+                if (preferred != null) am.setCommunicationDevice(preferred)
+                else am.clearCommunicationDevice()
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            run {
+                if (speakerOn) {
+                    runCatching { am.stopBluetoothSco(); am.isBluetoothScoOn = false }
+                    am.isSpeakerphoneOn = true
+                } else {
+                    am.isSpeakerphoneOn = false
+                    if (am.isBluetoothScoAvailableOffCall) {
+                        runCatching { am.startBluetoothSco(); am.isBluetoothScoOn = true }
+                    }
+                }
             }
         }
     }
