@@ -85,6 +85,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -302,6 +303,7 @@ fun ChatScreen(
     var showMedia by remember { mutableStateOf(false) }
     var showStarred by remember { mutableStateOf(false) }
     var muted by remember(chatKey) { mutableStateOf(Sangam.isChatMuted(chatKey)) }
+    var pinnedMsgId by remember(chatKey) { mutableStateOf(Sangam.pinnedMessageId(chatKey)) }
     var showDisappear by remember { mutableStateOf(false) }
     var disappearSecs by remember(chatKey) { mutableStateOf(Sangam.chatDisappear(chatKey)) }
     var sealUri by remember { mutableStateOf<Uri?>(null) }
@@ -781,6 +783,71 @@ fun ChatScreen(
                         )
                 )
         ) {
+            val pinnedMsg = remember(pinnedMsgId, vm.messages) {
+                pinnedMsgId?.let { pid -> vm.messages.firstOrNull { it.id == pid } }
+            }
+            if (pinnedMsg != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            jumpTargetId = pinnedMsg.id
+                            flashId = pinnedMsg.id
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .width(3.dp)
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(SangamTeal)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Pinned message",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SangamTeal,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                when (pinnedMsg.type) {
+                                    "i" -> "Photo"
+                                    "v" -> "Video"
+                                    "a" -> "Voice message"
+                                    "d" -> pinnedMsg.text ?: "Document"
+                                    else -> pinnedMsg.text ?: ""
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                pinnedMsgId = null
+                                Sangam.setPinnedMessageId(chatKey, null)
+                            },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = "Unpin message",
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -850,6 +917,8 @@ fun ChatScreen(
                         opened = message.id in vm.openedIds,
                         onOpened = { vm.notifyOpened(message) },
                         onPlayToggle = { vm.toggleAudio(message, context) },
+                        playSpeed = vm.playSpeed,
+                        onCycleSpeed = { vm.cyclePlaySpeed() },
                         onOpenPhoto = { viewerPhotoId = message.id },
                         onSaveMedia = { vm.saveMedia(context, message) },
                         onPlayVideo = {
@@ -1311,6 +1380,7 @@ fun ChatScreen(
             currentMine = vm.reactions[target.id]?.first,
             canDelete = target.mine && target.type != "r",
             starred = vm.isStarred(target.id),
+            pinned = pinnedMsgId == target.id,
             canEdit = target.mine && target.type == "t",
             canForward = !locked && (target.type == "t" || target.type == "i"),
             onReply = {
@@ -1319,6 +1389,12 @@ fun ChatScreen(
             },
             onStar = {
                 vm.toggleStar(target.id)
+                reactTarget = null
+            },
+            onPin = {
+                val nextPin = if (pinnedMsgId == target.id) null else target.id
+                pinnedMsgId = nextPin
+                Sangam.setPinnedMessageId(chatKey, nextPin)
                 reactTarget = null
             },
             onEdit = {
@@ -1765,6 +1841,8 @@ private fun MessageBubble(
     opened: Boolean,
     onOpened: () -> Unit,
     onPlayToggle: () -> Unit,
+    playSpeed: Float = 1.0f,
+    onCycleSpeed: () -> Unit = {},
     onOpenPhoto: () -> Unit,
     onSaveMedia: () -> Unit,
     onPlayVideo: () -> Unit,
@@ -1957,6 +2035,12 @@ private fun MessageBubble(
                         }
                         message.type == "a" -> {
                             val secs = (message.text ?: "0").toIntOrNull() ?: 0
+                            val speedLabel = when {
+                                playSpeed >= 1.9f -> "2x"
+                                playSpeed >= 1.4f -> "1.5x"
+                                else -> "1x"
+                            }
+                            val seed = message.id.hashCode()
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
@@ -1968,23 +2052,50 @@ private fun MessageBubble(
                                         .clickable { onPlayToggle() }
                                         .padding(4.dp)
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Column {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.height(20.dp)
+                                    ) {
+                                        val barCount = 16
+                                        for (idx in 0 until barCount) {
+                                            val h = 6 + ((kotlin.math.abs(seed + idx * 31) % 14))
+                                            val filled = isPlaying && (idx.toFloat() / barCount) <= playProgress
+                                            Box(
+                                                Modifier
+                                                    .width(3.dp)
+                                                    .height(h.dp)
+                                                    .clip(RoundedCornerShape(2.dp))
+                                                    .background(
+                                                        if (filled) onBubble else onBubble.copy(alpha = 0.38f)
+                                                    )
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(3.dp))
                                     Text(
                                         "%d:%02d".format(secs / 60, secs % 60),
-                                        color = onBubble,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = onBubble.copy(alpha = 0.85f),
+                                        style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Medium
                                     )
-                                    Spacer(Modifier.height(4.dp))
-                                    LinearProgressIndicator(
-                                        progress = playProgress,
-                                        modifier = Modifier
-                                            .width(120.dp)
-                                            .height(3.dp)
-                                            .clip(RoundedCornerShape(2.dp)),
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = onBubble.copy(alpha = 0.18f),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onCycleSpeed() }
+                                ) {
+                                    Text(
+                                        speedLabel,
                                         color = onBubble,
-                                        trackColor = onBubble.copy(alpha = 0.3f)
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                     )
                                 }
                             }
@@ -2348,11 +2459,13 @@ private fun ReactionPicker(
     currentMine: String?,
     canDelete: Boolean,
     starred: Boolean,
+    pinned: Boolean = false,
     canEdit: Boolean,
     canForward: Boolean,
     onPick: (String) -> Unit,
     onReply: () -> Unit,
     onStar: () -> Unit,
+    onPin: () -> Unit = {},
     onEdit: () -> Unit,
     onForward: () -> Unit,
     onHide: () -> Unit,
@@ -2422,6 +2535,27 @@ private fun ReactionPicker(
                 Spacer(Modifier.width(10.dp))
                 Text(
                     if (starred) "Unstar" else "Star",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onPin() }
+                    .padding(vertical = 8.dp)
+            ) {
+                Icon(
+                    Icons.Filled.PushPin,
+                    contentDescription = null,
+                    tint = if (pinned) SangamTeal else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (pinned) "Unpin" else "Pin message",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
                     style = MaterialTheme.typography.bodyMedium

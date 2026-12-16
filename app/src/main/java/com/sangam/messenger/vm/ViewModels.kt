@@ -659,6 +659,21 @@ class ChatViewModel : ViewModel() {
     private var recordFile: File? = null
     private var recordStart = 0L
     private var player: MediaPlayer? = null
+    var playSpeed by mutableStateOf(1.0f)
+        private set
+
+    fun cyclePlaySpeed() {
+        playSpeed = when {
+            playSpeed < 1.25f -> 1.5f
+            playSpeed < 1.75f -> 2.0f
+            else -> 1.0f
+        }
+        player?.let { p ->
+            runCatching {
+                if (p.isPlaying) p.playbackParams = p.playbackParams.setSpeed(playSpeed)
+            }
+        }
+    }
     private var playJob: Job? = null
     /** The conversation's rows kept in memory for the fast poll. */
     private var rowCache: List<MessageRow> = emptyList()
@@ -1701,6 +1716,9 @@ class ChatViewModel : ViewModel() {
                     playingId = null
                     playProgress = 0f
                     runCatching { p.release() }
+                }
+                runCatching {
+                    if (playSpeed != 1.0f) p.playbackParams = p.playbackParams.setSpeed(playSpeed)
                 }
                 p.start()
                 p

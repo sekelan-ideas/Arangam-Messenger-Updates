@@ -3051,6 +3051,12 @@
         try { callPeerConn.ontrack = null; callPeerConn.onicecandidate = null; callPeerConn.close(); } catch (e) {}
         callPeerConn = null;
       }
+      stopWindowsScreenShare(true);
+      const shareBtn = document.getElementById("btnOverlayShareScreen");
+      if (shareBtn) {
+        shareBtn.classList.add("hidden");
+        shareBtn.textContent = "Share Screen";
+      }
       if (state.localStream) {
         state.localStream.getTracks().forEach(t => t.stop());
         state.localStream = null;
@@ -3166,6 +3172,11 @@
       const isCaller = call.caller === state.userId;
       document.getElementById("btnOverlayAnswer").classList.add("hidden");
       document.getElementById("desktopVideoStage").classList.toggle("hidden", !isVideo);
+      const shareBtnInit = document.getElementById("btnOverlayShareScreen");
+      if (shareBtnInit) {
+        shareBtnInit.classList.remove("hidden");
+        shareBtnInit.textContent = "Share Screen";
+      }
       document.getElementById("callOverlayStatus").textContent = "00:00 · Connecting…";
 
       callClockTimer = setInterval(() => {
@@ -4480,6 +4491,58 @@
       });
 
       document.getElementById("btnOverlayHangup").addEventListener("click", endWindowsCall);
+      let screenShareStream = null;
+      async function stopWindowsScreenShare(silent = false) {
+        if (!screenShareStream) return;
+        try { screenShareStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        screenShareStream = null;
+        const shareBtn = document.getElementById("btnOverlayShareScreen");
+        if (shareBtn) shareBtn.textContent = "Share Screen";
+        if (!silent && callPeerConn) {
+          const camTrack = state.localStream ? state.localStream.getVideoTracks()[0] : null;
+          const sender = callPeerConn.getSenders().find(s => s.track && s.track.kind === "video");
+          if (sender) {
+            try { await sender.replaceTrack(camTrack || null); } catch (e) {}
+          }
+          const locVid = document.getElementById("desktopLocalVideo");
+          if (locVid && state.localStream) locVid.srcObject = state.localStream;
+        }
+      }
+      async function toggleWindowsScreenShare() {
+        if (!callPeerConn || !state.activeCall) return;
+        if (screenShareStream) {
+          await stopWindowsScreenShare(false);
+          return;
+        }
+        if (!navigator.mediaDevices?.getDisplayMedia) {
+          showToast("Screen sharing is unavailable in this runtime");
+          return;
+        }
+        try {
+          const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          const screenTrack = ds.getVideoTracks()[0];
+          if (!screenTrack) return;
+          screenShareStream = ds;
+          screenTrack.onended = () => { stopWindowsScreenShare(false); };
+          const sender = callPeerConn.getSenders().find(s => s.track && s.track.kind === "video");
+          if (sender) {
+            await sender.replaceTrack(screenTrack);
+          } else {
+            callPeerConn.addTrack(screenTrack, ds);
+            const offer = await callPeerConn.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+            await callPeerConn.setLocalDescription(offer);
+            await sendWebRtcSignal(state.activeCall.id, "offer", { type: "offer", sdp: offer.sdp });
+          }
+          document.getElementById("desktopVideoStage")?.classList.remove("hidden");
+          const locVid = document.getElementById("desktopLocalVideo");
+          if (locVid) locVid.srcObject = ds;
+          const shareBtn = document.getElementById("btnOverlayShareScreen");
+          if (shareBtn) shareBtn.textContent = "Stop Sharing";
+        } catch (e) {
+          showToast("Screen share cancelled");
+        }
+      }
+      document.getElementById("btnOverlayShareScreen")?.addEventListener("click", toggleWindowsScreenShare);
       document.getElementById("btnOverlayMute").addEventListener("click", () => {
         state.callMuted = !state.callMuted;
         if (state.localStream) {

@@ -2273,6 +2273,15 @@ object Sangam {
         prefs("sangam_muted")?.edit()?.putBoolean(peerId, muted)?.apply()
     }
 
+    fun pinnedMessageId(chatKey: String): String? =
+        prefs("sangam_pinned_msgs")?.getString(chatKey, null)?.takeIf { it.isNotBlank() }
+
+    fun setPinnedMessageId(chatKey: String, messageId: String?) {
+        val p = prefs("sangam_pinned_msgs") ?: return
+        if (messageId.isNullOrBlank()) p.edit().remove(chatKey).apply()
+        else p.edit().putString(chatKey, messageId).apply()
+    }
+
     // -------------------------------------------- hidden messages (local only)
 
     fun hiddenIds(): Set<String> =

@@ -399,3 +399,40 @@ function makeSandbox() {
   }
   console.log('PASS: v2.15.5 polish (green CI CFLAGS, Android/Windows ringback, Bluetooth audio routing, missed-call notification)');
 })();
+
+
+// --- v2.16.0 Feature Release Regression Checks ---
+(function runV216Checks() {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..');
+  const mainJs = fs.readFileSync(path.join(repoRoot, 'windows/main.js'), 'utf8');
+  if (!mainJs.includes('setDisplayMediaRequestHandler') || !mainJs.includes('desktopCapturer')) {
+    throw new Error('windows/main.js missing Electron displayMedia screen-sharing handler');
+  }
+  const idxHtml = fs.readFileSync(path.join(repoRoot, 'windows/app/index.html'), 'utf8');
+  if (!idxHtml.includes('btnOverlayShareScreen')) {
+    throw new Error('windows/app/index.html missing btnOverlayShareScreen');
+  }
+  const appJs = fs.readFileSync(path.join(repoRoot, 'windows/app/app.js'), 'utf8');
+  if (!appJs.includes('toggleWindowsScreenShare') || !appJs.includes('getDisplayMedia')) {
+    throw new Error('windows/app/app.js missing Windows call screen sharing');
+  }
+  const vmKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/vm/ViewModels.kt'), 'utf8');
+  if (!vmKt.includes('fun cyclePlaySpeed') || !vmKt.includes('playbackParams')) {
+    throw new Error('ViewModels.kt missing voice note playback speed control');
+  }
+  const chatKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/ui/ChatScreen.kt'), 'utf8');
+  if (!chatKt.includes('Pinned message') || !chatKt.includes('onCycleSpeed') || !chatKt.includes('Icons.Filled.PushPin')) {
+    throw new Error('ChatScreen.kt missing pinned message banner or voice note waveform/speed pill');
+  }
+  const sangamKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/data/Sangam.kt'), 'utf8');
+  if (!sangamKt.includes('fun pinnedMessageId') || !sangamKt.includes('fun setPinnedMessageId')) {
+    throw new Error('Sangam.kt missing pinnedMessageId persistence');
+  }
+  const ci = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  if (!ci.includes('protobuf==3.20.3')) {
+    throw new Error('ci.yml missing protobuf==3.20.3 pin for python-axolotl');
+  }
+  console.log('PASS: v2.16.0 features (Windows screen sharing, Android voice note waveform & 1x/1.5x/2x speed, pinned messages, CI protobuf pin)');
+})();

@@ -1,6 +1,6 @@
 'use strict';
 // Sangam for Windows - app shell. Hosts the Sangam client UI in a locked-down window.
-const { app, BrowserWindow, Menu, ipcMain, protocol, session, shell, safeStorage, net, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, protocol, session, shell, safeStorage, net, nativeImage, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -124,6 +124,23 @@ app.whenReady().then(() => {
     cb(allowed.has(permission) && isAppUrl(details.requestingUrl));
   });
   session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => allowed.has(permission) && isAppUrl(origin));
+  // Allow screen sharing during active desktop calls strictly from our own app origin.
+  if (typeof session.defaultSession.setDisplayMediaRequestHandler === 'function') {
+    session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+      try {
+        const reqUrl = request && request.frame ? request.frame.url : '';
+        if (reqUrl && !isAppUrl(reqUrl)) return callback({});
+        const sources = await desktopCapturer.getSources({ types: ['screen', 'window'] });
+        if (sources && sources.length > 0) {
+          callback({ video: sources[0] });
+        } else {
+          callback({});
+        }
+      } catch {
+        callback({});
+      }
+    });
+  }
 
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' },
