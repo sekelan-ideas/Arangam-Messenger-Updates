@@ -1,0 +1,58 @@
+name: Sangam Crypto & Security CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  crypto-and-security-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python test dependencies (cryptography + pglast)
+        run: pip install cryptography pglast
+      - name: JS syntax checks
+        run: |
+          node --check windows/main.js
+          node --check windows/app/config.js
+          node --check windows/app/app.js
+      - name: Run Node security & crypto suites
+        run: |
+          node tests/selftest.js
+          node tests/robustness_test.js
+          node tests/round4_security_test.js
+          node tests/v215_pack_test.js
+      - name: Run Python interop, SQL & static checks
+        run: |
+          python3 tests/selfimpl_interop.py
+          python3 tests/acceptance_checks.py
+          python3 scripts/check_profile_columns.py
+          python3 scripts/validate_sql.py
+          python3 -c "import glob, pglast; [pglast.parse_sql(open(f).read()) for f in sorted(glob.glob('supabase/migrations/*.sql') + glob.glob('sql/*.sql'))]; print('pglast: ALL SQL FILES PARSED OK')"
+
+  independent-signal-interop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install python-axolotl reference implementation
+        env:
+          CFLAGS: "-Wno-int-conversion"
+        run: |
+          pip install --upgrade pip
+          pip install python-axolotl cryptography 'protobuf==3.20.3'
+      - name: Run independent Signal interop test
+        run: python3 tests/independent_interop.py
