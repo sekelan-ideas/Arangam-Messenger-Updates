@@ -791,7 +791,7 @@ fun BackupDialog(onDismiss: () -> Unit) {
                     )
                     Spacer(Modifier.height(10.dp))
                     TextButton(
-                        onClick = { exportLauncher.launch("sangam-backup.sangam") },
+                        onClick = { exportLauncher.launch("arangam-backup.arangam") },
                         enabled = !busy && password.length >= 4 && password == password2
                     ) {
                         Text("Create backup file")

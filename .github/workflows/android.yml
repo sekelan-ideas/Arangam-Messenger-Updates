@@ -16,27 +16,6 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v4
 
-      - name: Materialize app icons from verified chunks
-        run: |
-          set -e
-          FG=app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.webp
-          LOGO=app/src/main/res/drawable/sangam_logo.webp
-          if [ -f "$FG" ] && [ -f "$LOGO" ]; then
-            echo "Icons already materialized."
-            exit 0
-          fi
-          mkdir -p app/src/main/res/mipmap-xxxhdpi app/src/main/res/drawable
-          cat iconsrc/fg/chunk.* | tr -d '\n' | base64 -d > "$FG"
-          echo "e75c4cd062f6e0068503892907f2b31368f3ce4f742188a2d962b2747baf8aa3  $FG" | sha256sum -c -
-          cat iconsrc/logo/chunk.* | tr -d '\n' | base64 -d > "$LOGO"
-          echo "3462c69a1419286d4da41b9fc7d539009d56ec6ea61c8069125d2111702bb31e  $LOGO" | sha256sum -c -
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "$FG" "$LOGO"
-          git rm -r -q iconsrc || true
-          git commit -m "Materialize app icon + logo from verified chunks" || echo "nothing to commit"
-          git push || echo "icon commit push failed (build continues)"
-
       - name: Verify Supabase backend is reachable and initialized
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -102,12 +81,11 @@ jobs:
         run: |
           gradle --no-daemon assembleRelease
 
-      - name: Rename APK
+      - name: Rename Arangam APK
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
           cp app/build/outputs/apk/release/app-release.apk Arangam-v${VERSION}.apk
           cp app/build/outputs/apk/release/app-release.apk Arangam.apk
-          cp app/build/outputs/apk/release/app-release.apk Sangam.apk
           echo "APK=Arangam-v${VERSION}.apk" >> $GITHUB_ENV
           echo "VERSION=$VERSION" >> $GITHUB_ENV
 
@@ -115,20 +93,20 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: arangam-apk
+          name: Arangam-v${{ env.VERSION }}-apk
           path: ${{ env.APK }}
-          retention-days: 1
+          retention-days: 7
 
-      - name: Create release with APK in main repository
+      - name: Create release with Arangam APK in main repository
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk Sangam.apk \
+          gh release create "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk \
             --title "Arangam v${{ env.VERSION }}" \
             --notes "Installable, signed APK for Arangam v${{ env.VERSION }}." \
-            || gh release upload "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk Sangam.apk --clobber
+            || gh release upload "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk --clobber
 
-      - name: Publish directly to public Sangam-Messenger-Updates mirror (if RELEASES_TOKEN is configured)
+      - name: Publish directly to public mirror (if RELEASES_TOKEN is configured)
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
@@ -137,10 +115,10 @@ jobs:
             exit 0
           fi
           for REPO in sekelan-ideas/Sangam-Messenger-Updates sekelan-ideas/Sangam-releases; do
-            gh release create "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk Sangam.apk \
+            gh release create "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk \
               --repo "$REPO" \
               --title "Arangam v${{ env.VERSION }}" \
               --notes "Installable, signed APK for Arangam v${{ env.VERSION }}." \
-              || gh release upload "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk Sangam.apk \
+              || gh release upload "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk \
                  --repo "$REPO" --clobber || true
           done

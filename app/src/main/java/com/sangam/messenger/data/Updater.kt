@@ -53,7 +53,8 @@ object Updater {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
                     val rel = Json { ignoreUnknownKeys = true }.decodeFromString<GhRelease>(body)
                     val remote = rel.tag.removePrefix("v").removePrefix("V").trim()
-                    val apkAsset = rel.assets.firstOrNull { it.url.endsWith(".apk", ignoreCase = true) }
+                    val apkAsset = rel.assets.firstOrNull { it.url.contains("Arangam", ignoreCase = true) && it.url.endsWith(".apk", ignoreCase = true) }
+                        ?: rel.assets.firstOrNull { it.url.endsWith(".apk", ignoreCase = true) }
                     if (apkAsset == null || !isNewer(remote, BuildConfig.VERSION_NAME)) null
                     else UpdateInfo(remote, apkAsset.url, rel.body?.trim().orEmpty())
                 } finally {
@@ -96,9 +97,11 @@ object Updater {
         return false
     }
 
-    /** Downloads the APK into the app's private cache directory (handling cross-host redirects). */
+    /** Downloads the APK atomically into private cache, verifying APK/ZIP magic bytes before install. */
     suspend fun download(apkUrl: String, context: Context): File = withContext(Dispatchers.IO) {
-        val dest = File(context.cacheDir, "sangam-update.apk")
+        val dest = File(context.cacheDir, "arangam-update.apk")
+        val part = File(context.cacheDir, "arangam-update.apk.part")
+        part.delete()
         var currentUrl = apkUrl
         var redirects = 0
         while (redirects < 6) {
@@ -111,13 +114,29 @@ object Updater {
                 val code = conn.responseCode
                 if (code in 301..308) {
                     val next = conn.getHeaderField("Location") ?: error("Empty redirect")
-                    currentUrl = next
+                    currentUrl = URL(URL(currentUrl), next).toString()
                     redirects++
                     continue
                 }
                 if (code !in 200..299) error("Download failed (HTTP $code)")
                 conn.inputStream.use { input ->
-                    dest.outputStream().use { input.copyTo(it) }
+                    part.outputStream().use { input.copyTo(it) }
+                }
+                // Verify non-empty valid APK/ZIP header (PK\x03\x04) to reject truncated/HTML responses
+                if (part.length() < 100_000L) {
+                    part.delete()
+                    error("Downloaded update file is incomplete")
+                }
+                val hdr = ByteArray(4)
+                part.inputStream().use { it.read(hdr) }
+                if (hdr[0] != 0x50.toByte() || hdr[1] != 0x4B.toByte() || hdr[2] != 0x03.toByte() || hdr[3] != 0x04.toByte()) {
+                    part.delete()
+                    error("Downloaded file is not a valid APK")
+                }
+                if (dest.exists()) dest.delete()
+                if (!part.renameTo(dest)) {
+                    part.copyTo(dest, overwrite = true)
+                    part.delete()
                 }
                 return@withContext dest
             } finally {

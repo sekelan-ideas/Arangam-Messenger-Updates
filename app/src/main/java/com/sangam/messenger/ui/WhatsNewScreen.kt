@@ -39,6 +39,9 @@ data class ReleaseNotes(val version: String, val items: List<String>)
 
 val releaseNotes: List<ReleaseNotes> = listOf(
     ReleaseNotes(BuildConfig.VERSION_NAME, listOf(
+        "Pure Arangam APK, ZIP & backup filenames across Android, Windows & CI releases",
+        "Hardened atomic in-app APK updater with corruption & magic-header verification",
+        "Windows taskbar unread badge count & reliable encrypted backup export",
         "Rebranded to Arangam with new pure Tamil logo adapted for light & dark themes",
         "Full-screen Android CallStyle incoming-call notifications with Answer & Decline",
         "Encrypted WebRTC call signaling (AES-256-GCM + AAD) & short-lived TURN support",

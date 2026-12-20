@@ -2184,6 +2184,10 @@
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
         return b.lastAt - a.lastAt;
       });
+      const totalUnread = summaries.reduce((sum, s) => sum + (!s.archived ? (s.unread || 0) : 0), 0);
+      if (typeof document !== "undefined") {
+        document.title = totalUnread > 0 ? `(${totalUnread}) Arangam` : "Arangam";
+      }
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = summaries.filter(s => {
         if (state.chatFilter === "archived") {
@@ -3851,7 +3855,7 @@
       document.getElementById("railBtnBackup")?.addEventListener("click", () => {
         openModal("Encrypted Local Backup", `
           <div class="space-y-3">
-            <p class="text-xs opacity-80">Export your decrypted desktop history to an AES-256-GCM encrypted <code>.sangam</code> file protected by your backup password (never sent to any server).</p>
+            <p class="text-xs opacity-80">Export your decrypted desktop history to an AES-256-GCM encrypted <code>.arangam</code> file (legacy <code>.sangam</code> backups also restore) protected by your backup password (never sent to any server).</p>
             <input id="inpBackupPw" type="password" placeholder="Enter backup passphrase (min 6 chars)" class="w-full px-3 py-2 rounded-xl glass-input text-xs focus:outline-none">
             <button id="btnDoExportBackup" type="button" class="w-full py-2 rounded-xl bg-[#3CB3D6] text-[#052029] font-bold text-xs">Export Encrypted Backup</button>
             <div class="border-t border-white/10 pt-3">
@@ -3870,9 +3874,9 @@
             const url = URL.createObjectURL(new Blob([enc], { type: "application/octet-stream" }));
             const a = document.createElement("a");
             a.href = url;
-            a.download = "sangam-backup-" + new Date().toISOString().slice(0, 10) + ".sangam";
+            a.download = "arangam-backup-" + new Date().toISOString().slice(0, 10) + ".arangam";
             a.click();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
             showToast("Encrypted backup saved");
           });
           bEl.querySelector("#inpRestoreBackupFile")?.addEventListener("change", async (ev) => {

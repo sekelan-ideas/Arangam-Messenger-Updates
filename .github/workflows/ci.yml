@@ -1,4 +1,4 @@
-name: Sangam Crypto & Security CI
+name: Arangam Crypto & Security CI
 
 on:
   push:

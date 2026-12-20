@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.18.0 — Full Arangam Release Packaging, Updater Hardening & Desktop Polish
+- Switched all GitHub Actions release/upload workflows (`android.yml`, `publishtemp.yml`, `ci.yml`, `keepalive.yml`) to pure **Arangam** naming (`Arangam-v2.18.0.apk`, `Arangam.apk`, `Arangam-v2.18.0.zip`, `Arangam-v2.18.0-apk` artifact) and fixed mirror publishing to use `RELEASES_TOKEN`.
+- Hardened Android in-app `Updater.kt` with atomic `.part` downloads, APK/ZIP magic-header (`PK\x03\x04`) and minimum-size verification, relative redirect resolution, and `arangam-update.apk` caching.
+- Updated encrypted local backup exports to `.arangam` on Android & Windows (with full backwards-compatible `.sangam` restore) and fixed the Chromium/Electron blob-revoke download race condition.
+- Added live unread message count to the Windows desktop window title (`(N) Arangam`) and updated `docs/PRIVACY_POLICY.html` and Store Guide filenames to Arangam.
+
+
 ## v2.17.0 — Arangam Rebrand (Pure Tamil Name & Light/Dark Logo Refresh)
 - Rebranded user-facing app name from **Sangam** to **Arangam** across Android, Windows Desktop, notifications, QR cards, invite links, and CI/Store packaging.
 - Replaced all Android launcher icons, adaptive foreground, notification monochrome silhouette, light & dark theme logos, Windows `.ico`/AppX/Store tiles, and inline desktop WebP/PNG logos with the new Arangam (`அ`) brand assets tuned for both light and dark themes.

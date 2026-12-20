@@ -11,6 +11,7 @@ on:
 
 jobs:
   ping:
+    if: github.repository == 'sekelan-ideas/Sangam-Messenger'
     runs-on: ubuntu-latest
     steps:
       - name: Ping Supabase database
