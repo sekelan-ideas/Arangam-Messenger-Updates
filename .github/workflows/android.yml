@@ -1,4 +1,4 @@
-name: Build Arangam APK
+﻿name: Build Arangam APK
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    if: github.repository == 'sekelan-ideas/Sangam-Messenger'
+    if: github.repository == 'sekelan-ideas/Sangam-Messenger' || github.repository == 'sekelan-ideas/Arangam-Messenger'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the code
@@ -114,11 +114,11 @@ jobs:
             echo "RELEASES_TOKEN secret not set; skipping mirror upload."
             exit 0
           fi
-          for REPO in sekelan-ideas/Sangam-Messenger-Updates sekelan-ideas/Sangam-releases; do
+          for REPO in sekelan-ideas/Arangam-Messenger-Updates; do
             gh release create "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk \
               --repo "$REPO" \
               --title "Arangam v${{ env.VERSION }}" \
               --notes "Installable, signed APK for Arangam v${{ env.VERSION }}." \
               || gh release upload "v${{ env.VERSION }}" "${{ env.APK }}" Arangam.apk \
-                 --repo "$REPO" --clobber || true
+                 --repo "$REPO" --clobber
           done

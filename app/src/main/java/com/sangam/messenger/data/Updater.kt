@@ -1,4 +1,4 @@
-package com.sangam.messenger.data
+﻿package com.sangam.messenger.data
 
 import android.content.Context
 import android.content.Intent
@@ -16,7 +16,7 @@ import java.net.URL
 
 object Updater {
 
-    private const val MIRROR_REPO = "sekelan-ideas/Sangam-Messenger-Updates"
+    private const val MIRROR_REPO = "sekelan-ideas/Arangam-Messenger-Updates"
     private val RELEASES_URLS = listOf(
         "https://api.github.com/repos/$MIRROR_REPO/releases/latest",
         "https://api.github.com/repos/sekelan-ideas/Sangam-releases/releases/latest"
