@@ -44,7 +44,7 @@ def scan_kotlin(main_root):
         return checked, violations
 
     # Resolve named column constants in Sangam.kt
-    sangam_kt = os.path.join(kt_root, "com", "sangam", "messenger", "data", "Sangam.kt")
+    sangam_kt = os.path.join(kt_root, "com", "arangam", "messenger", "data", "Sangam.kt")
     col_constants = {}
     if os.path.isfile(sangam_kt):
         with open(sangam_kt, "r", encoding="utf-8") as f:

@@ -50,6 +50,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="arangam" android:host="add" />
                 <data android:scheme="sangam" android:host="add" />
             </intent-filter>
             <!-- Email confirmation / reset link comes back here -->
@@ -57,6 +58,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="arangam" android:host="auth-callback" />
                 <data android:scheme="sangam" android:host="auth-callback" />
             </intent-filter>
             <!-- Group invite link: sangam://group?id=groupId -->
@@ -64,6 +66,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="arangam" android:host="group" />
                 <data android:scheme="sangam" android:host="group" />
             </intent-filter>
             <!-- Push notification tap: sangam://chat?id=peerId -->
@@ -71,6 +74,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="arangam" android:host="chat" />
                 <data android:scheme="sangam" android:host="chat" />
             </intent-filter>
             <!-- Android Share button: share a photo into Sangam. -->
@@ -84,7 +88,7 @@
         <!-- Lets the updater hand the downloaded APK to the Android installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.sangam.messenger.fileprovider"
+            android:authorities="com.arangam.messenger.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -104,6 +108,11 @@
         <!-- Handles Decline button on Android CallStyle incoming call notifications. -->
         <receiver
             android:name=".push.CallActionReceiver"
+            android:exported="false" />
+
+        <!-- Handles inline Reply and Mark as read directly from Arangam message notifications. -->
+        <receiver
+            android:name=".push.MessageActionReceiver"
             android:exported="false" />
 
         <!-- Nearby mode: keeps the Wi-Fi link alive while it is on. -->

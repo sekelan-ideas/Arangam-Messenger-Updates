@@ -1,11 +1,11 @@
 'use strict';
 // Arangam for Windows - app shell. Hosts the Arangam client UI in a locked-down window.
-const { app, BrowserWindow, Menu, ipcMain, protocol, session, shell, safeStorage, net, nativeImage, desktopCapturer } = require('electron');
+const { app, BrowserWindow, Menu, Notification, ipcMain, protocol, session, shell, safeStorage, net, nativeImage, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 
-const SCHEME = 'sangam-app';
+const SCHEME = 'arangam-app';
 const ORIGIN = `${SCHEME}://app`;
 const APP_DIR = path.join(__dirname, 'app');
 
@@ -108,7 +108,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  if (!process.windowsStore) app.setAppUserModelId('com.sangam.messenger.desktop');
+  if (!process.windowsStore) app.setAppUserModelId('com.arangam.messenger.desktop');
 
   // Serve ./app over a secure custom origin, with a path-traversal guard.
   protocol.handle(SCHEME, (request) => {
@@ -154,3 +154,45 @@ app.whenReady().then(() => {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
 app.on('web-contents-created', (_e, contents) => { contents.on('will-attach-webview', (ev) => ev.preventDefault()); });
+
+// ---------- native rich Windows notifications with inline Reply & Mark as read ----------
+ipcMain.handle('notif:show', (event, opts) => {
+  try {
+    if (!Notification.isSupported()) return false;
+    const { chatId, isGroup, title, body, replyPlaceholder } = opts || {};
+    const iconPath = path.join(__dirname, 'build', 'icon.png');
+    const n = new Notification({
+      title: String(title || 'Arangam'),
+      body: String(body || 'New message'),
+      icon: fs.existsSync(iconPath) ? iconPath : undefined,
+      hasReply: !isGroup && Boolean(chatId),
+      replyPlaceholder: String(replyPlaceholder || 'Write a reply...'),
+      actions: chatId ? [{ type: 'button', text: 'Mark as read' }] : [],
+      closeButtonText: 'Dismiss',
+      urgency: 'normal'
+    });
+    n.on('click', () => {
+      if (win) {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+        if (chatId) win.webContents.send('notif:open', { chatId, isGroup: Boolean(isGroup) });
+      }
+    });
+    n.on('reply', (_ev, replyText) => {
+      const txt = String(replyText || '').trim();
+      if (txt && chatId && win) {
+        win.webContents.send('notif:reply', { chatId, isGroup: Boolean(isGroup), text: txt });
+      }
+    });
+    n.on('action', (_ev, idx) => {
+      if (idx === 0 && chatId && win) {
+        win.webContents.send('notif:read', { chatId, isGroup: Boolean(isGroup) });
+      }
+    });
+    n.show();
+    return true;
+  } catch (_) {
+    return false;
+  }
+});

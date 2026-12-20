@@ -168,7 +168,7 @@ function makeSandbox() {
   assert.strictEqual(getFetchCalls(), 0, "Polling must stop when login screen is hidden");
   els["screenAuth"].classList.remove("hidden");
   if (isRepoRoot) {
-    const chatsKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/ui/ChatsScreen.kt"), "utf8");
+    const chatsKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/ui/ChatsScreen.kt"), "utf8");
     assert(chatsKt.includes("Link a new device?") && chatsKt.includes("parsedDesktop.isExpired()"), "Android confirmation dialog / expiry refusal missing");
   }
   console.log("  PASS [3/8] QR 2-min expiry, auto-rotation, 6-digit code, polling guard & Android dialog verified");
@@ -189,8 +189,8 @@ function makeSandbox() {
   assert.strictEqual(evilDec, null, "FORGERY BUG: Signal from unknown attacker key MUST be rejected!");
   assert(!appSrc.includes("if (dec.senderPub) callPeerIdentityPub = dec.senderPub"), "Windows must never overwrite callPeerIdentityPub from payload");
   if (isRepoRoot) {
-    const cryptoKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/core/Crypto.kt"), "utf8");
-    const sangamKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/data/Sangam.kt"), "utf8");
+    const cryptoKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/core/Crypto.kt"), "utf8");
+    const sangamKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/data/Sangam.kt"), "utf8");
     assert(cryptoKt.includes("expectedPeerIdentityPubB64: String") && cryptoKt.includes("MessageDigest.isEqual"), "Android Crypto.decryptCallSignal must verify trusted peer key");
     assert(!sangamKt.includes("callPeerPubCache[callId] = senderPub"), "Android Sangam.kt must never overwrite callPeerPubCache from payload");
   }
@@ -234,7 +234,7 @@ function makeSandbox() {
   // [8/8] Pre-link old chat label
   assert(appSrc.includes("Sent before this device was linked"), "Windows missing pre-link message label");
   if (isRepoRoot) {
-    const chatKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/ui/ChatScreen.kt"), "utf8");
+    const chatKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/ui/ChatScreen.kt"), "utf8");
     assert(chatKt.includes("Sent before this device was linked"), "Android missing pre-link message label");
   }
   console.log("  PASS [8/8] Pre-link message label ('Sent before this device was linked') verified");
@@ -348,19 +348,19 @@ function makeSandbox() {
   if (!pushFn.includes('priority: "high"') || !pushFn.includes('type: isCall ? "call" : "message"')) {
     throw new Error('push Edge Function missing high-priority Android FCM or call metadata');
   }
-  const pushKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/push/Push.kt'), 'utf8');
+  const pushKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/push/Push.kt'), 'utf8');
   if (!pushKt.includes('fun cancelCallNotification') || !pushKt.includes('var activeCallPeerId')) {
     throw new Error('Push.kt missing cancelCallNotification or activeCallPeerId');
   }
-  const rtcKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/call/WebRtcCallEngine.kt'), 'utf8');
+  const rtcKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/call/WebRtcCallEngine.kt'), 'utf8');
   if (rtcKt.includes('runBlocking') || !rtcKt.includes('SangamWebRtcDispose')) {
     throw new Error('WebRtcCallEngine.kt still blocks UI thread or missing background dispose');
   }
-  const sangamKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/data/Sangam.kt'), 'utf8');
+  const sangamKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/data/Sangam.kt'), 'utf8');
   if (!sangamKt.includes('resolveCallPeerPubs') || !sangamKt.includes('startOrJoinCall')) {
     throw new Error('Sangam.kt missing multi-device resolveCallPeerPubs or glare startOrJoinCall');
   }
-  const mainAct = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/MainActivity.kt'), 'utf8');
+  const mainAct = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/MainActivity.kt'), 'utf8');
   if (!mainAct.includes('Push.cancelCallNotification') || !mainAct.includes('pendingIncomingCallPeer')) {
     throw new Error('MainActivity.kt missing CallStyle cancel or notification tap handler');
   }
@@ -381,15 +381,15 @@ function makeSandbox() {
   if (!ci.includes('CFLAGS: "-Wno-int-conversion"')) {
     throw new Error('ci.yml missing CFLAGS=-Wno-int-conversion for python-axolotl-curve25519');
   }
-  const cs = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/ui/CallScreen.kt'), 'utf8');
+  const cs = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/ui/CallScreen.kt'), 'utf8');
   if (!cs.includes('TONE_SUP_RINGTONE') || !cs.includes('TYPE_BLUETOOTH_SCO') || !cs.includes('hasExternalAudioDevice')) {
     throw new Error('CallScreen.kt missing outgoing ringback tone or Bluetooth/wired headset routing');
   }
-  const pushKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/push/Push.kt'), 'utf8');
+  const pushKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/push/Push.kt'), 'utf8');
   if (!pushKt.includes('fun showMissedCallNotification') || !pushKt.includes('CATEGORY_MISSED_CALL')) {
     throw new Error('Push.kt missing showMissedCallNotification');
   }
-  const ma = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/MainActivity.kt'), 'utf8');
+  const ma = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/MainActivity.kt'), 'utf8');
   if (!ma.includes('Push.showMissedCallNotification')) {
     throw new Error('MainActivity.kt missing missed call notification trigger');
   }
@@ -418,15 +418,15 @@ function makeSandbox() {
   if (!appJs.includes('toggleWindowsScreenShare') || !appJs.includes('getDisplayMedia')) {
     throw new Error('windows/app/app.js missing Windows call screen sharing');
   }
-  const vmKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/vm/ViewModels.kt'), 'utf8');
+  const vmKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/vm/ViewModels.kt'), 'utf8');
   if (!vmKt.includes('fun cyclePlaySpeed') || !vmKt.includes('playbackParams')) {
     throw new Error('ViewModels.kt missing voice note playback speed control');
   }
-  const chatKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/ui/ChatScreen.kt'), 'utf8');
+  const chatKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/ui/ChatScreen.kt'), 'utf8');
   if (!chatKt.includes('Pinned message') || !chatKt.includes('onCycleSpeed') || !chatKt.includes('Icons.Filled.PushPin')) {
     throw new Error('ChatScreen.kt missing pinned message banner or voice note waveform/speed pill');
   }
-  const sangamKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/sangam/messenger/data/Sangam.kt'), 'utf8');
+  const sangamKt = fs.readFileSync(path.join(repoRoot, 'app/src/main/java/com/arangam/messenger/data/Sangam.kt'), 'utf8');
   if (!sangamKt.includes('fun pinnedMessageId') || !sangamKt.includes('fun setPinnedMessageId')) {
     throw new Error('Sangam.kt missing pinnedMessageId persistence');
   }

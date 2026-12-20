@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:321731213951:android:dee103e11dbf8811a7dd4a",
+        "android_client_info": {
+          "package_name": "com.arangam.messenger"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnCCJhEugqXNUzTkzsxHExBuduKzEJxHo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:321731213951:android:68b080faf8c91d1ba7dd4a",
         "android_client_info": {
           "package_name": "com.sangam.messenger"

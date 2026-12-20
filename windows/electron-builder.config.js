@@ -13,7 +13,7 @@ if (wantsStore && !(identityName && publisher && publisherDisplayName)) {
 }
 
 module.exports = {
-  appId: 'com.sangam.messenger.desktop',
+  appId: 'com.arangam.messenger.desktop',
   productName: 'Arangam',
   copyright: 'Copyright (c) Arangam',
   directories: { output: 'dist', buildResources: 'build' },

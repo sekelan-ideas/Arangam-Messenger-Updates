@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   pub:
-    if: github.repository == 'sekelan-ideas/Sangam-Messenger'
+    if: github.repository == 'sekelan-ideas/Arangam-Messenger' || github.repository == 'sekelan-ideas/Sangam-Messenger'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

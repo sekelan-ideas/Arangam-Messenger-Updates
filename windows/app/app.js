@@ -1849,6 +1849,30 @@
       } catch (e) { showToast(e.message || "Could not delete message"); }
     }
 
+    if (typeof window !== "undefined" && window.arangamNotify && !window.__arangamNotifWired) {
+      window.__arangamNotifWired = true;
+      window.arangamNotify.onOpen?.(({ chatId, isGroup }) => {
+        try { openChat(chatId, Boolean(isGroup)); } catch (e) {}
+      });
+      window.arangamNotify.onReply?.(async ({ chatId, isGroup, text }) => {
+        try {
+          if (!text || !chatId) return;
+          await sendSangamEnvelope(isGroup ? "" : chatId, { t: "t", b: text }, isGroup ? chatId : null);
+          await refreshAllData();
+        } catch (e) {}
+      });
+      window.arangamNotify.onRead?.(async ({ chatId }) => {
+        try {
+          if (!chatId || !state.userId) return;
+          await sbFetch(`/rest/v1/messages?sender_id=eq.${encodeURIComponent(chatId)}&recipient_id=eq.${encodeURIComponent(state.userId)}&read_at=is.null`, {
+            method: "PATCH",
+            body: JSON.stringify({ read_at: new Date().toISOString() })
+          });
+          await refreshAllData();
+        } catch (e) {}
+      });
+    }
+
     function maybeNotifyIncoming(m, env) {
       if (!state.initialPollDone || !state.notificationsOn) return;
       if (!m || m.sender_id === state.userId || state.notifiedMsgIds[m.id]) return;
@@ -1860,8 +1884,22 @@
       if (typeof Notification === "undefined") return;
       const fire = () => {
         const sender = state.profiles[m.sender_id]?.display_name || "Arangam Friend";
-        const body = state.notifShowText && env ? previewText(env) : "New message";
-        try { new Notification(sender, { body }); } catch (e) {}
+        const isGrp = Boolean(m.group_id);
+        const chatTitle = isGrp ? (state.groups?.find(g => g.id === m.group_id)?.name || sender) : sender;
+        const body = state.notifShowText && env
+          ? (isGrp ? `${sender}: ${previewText(env)}` : previewText(env))
+          : "New message";
+        if (window.arangamNotify && typeof window.arangamNotify.show === "function") {
+          window.arangamNotify.show({
+            chatId: notifChatKey,
+            isGroup: isGrp,
+            title: chatTitle,
+            body,
+            replyPlaceholder: `Reply to ${chatTitle}...`
+          }).catch(() => {});
+          return;
+        }
+        try { new Notification(chatTitle, { body }); } catch (e) {}
       };
       if (Notification.permission === "granted") fire();
       else if (Notification.permission !== "denied") {

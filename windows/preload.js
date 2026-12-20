@@ -8,3 +8,11 @@ contextBridge.exposeInMainWorld('sangamVault', {
   writeSession: (data) => ipcRenderer.invoke('session:write', data),
   clearSession: () => ipcRenderer.invoke('session:clear')
 });
+
+// Native desktop notification bridge (inline Reply, Mark as read & click-to-open).
+contextBridge.exposeInMainWorld('arangamNotify', {
+  show: (opts) => ipcRenderer.invoke('notif:show', opts),
+  onOpen: (cb) => ipcRenderer.on('notif:open', (_ev, payload) => cb(payload)),
+  onReply: (cb) => ipcRenderer.on('notif:reply', (_ev, payload) => cb(payload)),
+  onRead: (cb) => ipcRenderer.on('notif:read', (_ev, payload) => cb(payload))
+});

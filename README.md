@@ -1,6 +1,6 @@
 <div align="center">
 
-# Arangam
+# Sangam
 
 ### Where friends and family meet
 
@@ -18,7 +18,7 @@ A private messenger for Android and Windows, built in India.
 
 ---
 
-## What Arangam is
+## What Sangam is
 
 A private messenger that does not ask for your phone number. You sign in with
 an email address, your messages are encrypted on the phone before they leave

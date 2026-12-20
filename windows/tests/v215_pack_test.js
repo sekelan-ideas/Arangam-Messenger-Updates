@@ -168,7 +168,7 @@ function makeSandbox() {
   assert.strictEqual(getFetchCalls(), 0, "Polling must stop when login screen is hidden");
   els["screenAuth"].classList.remove("hidden");
   if (isRepoRoot) {
-    const chatsKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/ui/ChatsScreen.kt"), "utf8");
+    const chatsKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/ui/ChatsScreen.kt"), "utf8");
     assert(chatsKt.includes("Link a new device?") && chatsKt.includes("parsedDesktop.isExpired()"), "Android confirmation dialog / expiry refusal missing");
   }
   console.log("  PASS [3/8] QR 2-min expiry, auto-rotation, 6-digit code, polling guard & Android dialog verified");
@@ -189,8 +189,8 @@ function makeSandbox() {
   assert.strictEqual(evilDec, null, "FORGERY BUG: Signal from unknown attacker key MUST be rejected!");
   assert(!appSrc.includes("if (dec.senderPub) callPeerIdentityPub = dec.senderPub"), "Windows must never overwrite callPeerIdentityPub from payload");
   if (isRepoRoot) {
-    const cryptoKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/core/Crypto.kt"), "utf8");
-    const sangamKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/data/Sangam.kt"), "utf8");
+    const cryptoKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/core/Crypto.kt"), "utf8");
+    const sangamKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/data/Sangam.kt"), "utf8");
     assert(cryptoKt.includes("expectedPeerIdentityPubB64: String") && cryptoKt.includes("MessageDigest.isEqual"), "Android Crypto.decryptCallSignal must verify trusted peer key");
     assert(!sangamKt.includes("callPeerPubCache[callId] = senderPub"), "Android Sangam.kt must never overwrite callPeerPubCache from payload");
   }
@@ -234,7 +234,7 @@ function makeSandbox() {
   // [8/8] Pre-link old chat label
   assert(appSrc.includes("Sent before this device was linked"), "Windows missing pre-link message label");
   if (isRepoRoot) {
-    const chatKt = fs.readFileSync(path.join(root, "app/src/main/java/com/sangam/messenger/ui/ChatScreen.kt"), "utf8");
+    const chatKt = fs.readFileSync(path.join(root, "app/src/main/java/com/arangam/messenger/ui/ChatScreen.kt"), "utf8");
     assert(chatKt.includes("Sent before this device was linked"), "Android missing pre-link message label");
   }
   console.log("  PASS [8/8] Pre-link message label ('Sent before this device was linked') verified");

@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.0.0 — Full Arangam Identity Migration & Premium Inline-Reply Notifications
+- Migrated Android `applicationId`, `namespace`, Kotlin source package, and `fileprovider` to **`com.arangam.messenger`** using the updated `app/google-services.json`.
+- Migrated deep links to **`arangam://`** (with `sangam://` kept readable for older QR/invite links), Windows `appId` to **`com.arangam.messenger.desktop`**, package name to **`arangam-desktop`**, and custom protocol to **`arangam-app`**.
+- Updated CI workflows and Android `Updater.kt` to **`sekelan-ideas/Arangam-Messenger`** and **`sekelan-ideas/Arangam-Messenger-Updates`**.
+- Upgraded **Android notifications** to stacked `MessagingStyle` cards with **inline Reply (`RemoteInput`)** that encrypts & sends directly in the background plus a **Mark as read** action button (privacy toggle respected).
+- Upgraded **Windows notifications** to native Electron toasts with Arangam icon, **inline Reply box**, **Mark as read** button, and click-to-open straight into that chat.
+
+
 ## v2.18.0 — Full Arangam Release Packaging, Updater Hardening & Desktop Polish
 - Switched all GitHub Actions release/upload workflows (`android.yml`, `publishtemp.yml`, `ci.yml`, `keepalive.yml`) to pure **Arangam** naming (`Arangam-v2.18.0.apk`, `Arangam.apk`, `Arangam-v2.18.0.zip`, `Arangam-v2.18.0-apk` artifact) and fixed mirror publishing to use `RELEASES_TOKEN`.
 - Hardened Android in-app `Updater.kt` with atomic `.part` downloads, APK/ZIP magic-header (`PK\x03\x04`) and minimum-size verification, relative redirect resolution, and `arangam-update.apk` caching.
