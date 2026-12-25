@@ -255,10 +255,7 @@ fun CallScreen(
                         rtc.attachRemoteRenderer(this)
                     }
                 },
-                onRelease = { view ->
-                    runCatching { rtc.detachRemoteRenderer(view) }
-                    runCatching { view.release() }
-                }
+                onRelease = { runCatching { it.release() } }
             )
             // Subtle dark scrim top/bottom so text & buttons remain crisp over video
             Box(
@@ -463,10 +460,7 @@ fun CallScreen(
                                         rtc.attachLocalRenderer(this)
                                     }
                                 },
-                                onRelease = { view ->
-                                    runCatching { rtc.detachLocalRenderer(view) }
-                                    runCatching { view.release() }
-                                }
+                                onRelease = { runCatching { it.release() } }
                             )
                         }
                     }
