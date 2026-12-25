@@ -13,7 +13,7 @@ object EncryptionLabels {
 
     val shortBadge: String
         get() = if (isVerified) {
-            "End-to-end encrypted"
+            "Encrypted call"
         } else {
             "Signal Protocol sessions, sent over TLS"
         }
@@ -27,9 +27,9 @@ object EncryptionLabels {
 
     val callBadge: String
         get() = if (isVerified) {
-            "\uD83D\uDD12 Arangam Confluence Call · End-to-end encrypted"
+            "\uD83D\uDD12 End-to-end encrypted"
         } else {
-            "\uD83D\uDD12 Arangam Confluence Call · Signal Protocol sessions, sent over TLS"
+            "\uD83D\uDD12 Encrypted call · Signal TLS"
         }
 
     val callFeatureSummary: String

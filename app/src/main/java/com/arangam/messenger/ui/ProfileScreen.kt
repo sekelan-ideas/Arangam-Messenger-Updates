@@ -162,7 +162,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                 ) {
                     SangamMark(18)
                     Text(
-                        "MY ARANGAM CONFLUENCE IDENTITY",
+                        "MY PROFILE",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary

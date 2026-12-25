@@ -862,12 +862,18 @@ object Sangam {
         val targets = if (!pinned.isNullOrBlank()) listOf(pinned) else resolveCallPeerPubs(callId)
         if (targets.isEmpty()) return false
         val encrypted = cm.encryptCallSignalForTrusted(callId, kind, targets, plainJson) ?: return false
-        return runCatching {
-            client.from("call_signals").insert(
-                CallSignalInsert(callId = callId, fromUser = me, kind = kind, payload = encrypted)
-            )
-            true
-        }.getOrDefault(false)
+        var lastOk = false
+        for (attempt in 0 until 3) {
+            lastOk = runCatching {
+                client.from("call_signals").insert(
+                    CallSignalInsert(callId = callId, fromUser = me, kind = kind, payload = encrypted)
+                )
+                true
+            }.getOrDefault(false)
+            if (lastOk) return true
+            if (attempt < 2) kotlinx.coroutines.delay(if (attempt == 0) 250L else 600L)
+        }
+        return lastOk
     }
 
     /**
@@ -989,16 +995,18 @@ object Sangam {
                 conn.disconnect()
             }
         }
-        if (out.isEmpty()) {
+        val hasStun = out.any { srv -> srv.urls.any { it.startsWith("stun:", ignoreCase = true) } }
+        if (!hasStun) {
             out.add(org.webrtc.PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer())
             out.add(org.webrtc.PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer())
             out.add(org.webrtc.PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer())
-            if (BuildConfig.TURN_URL.isNotBlank()) {
-                val tb = org.webrtc.PeerConnection.IceServer.builder(BuildConfig.TURN_URL)
-                if (BuildConfig.TURN_USERNAME.isNotBlank()) tb.setUsername(BuildConfig.TURN_USERNAME)
-                if (BuildConfig.TURN_CREDENTIAL.isNotBlank()) tb.setPassword(BuildConfig.TURN_CREDENTIAL)
-                out.add(tb.createIceServer())
-            }
+        }
+        val hasTurn = out.any { srv -> srv.urls.any { it.startsWith("turn:", ignoreCase = true) || it.startsWith("turns:", ignoreCase = true) } }
+        if (!hasTurn && BuildConfig.TURN_URL.isNotBlank()) {
+            val tb = org.webrtc.PeerConnection.IceServer.builder(BuildConfig.TURN_URL)
+            if (BuildConfig.TURN_USERNAME.isNotBlank()) tb.setUsername(BuildConfig.TURN_USERNAME)
+            if (BuildConfig.TURN_CREDENTIAL.isNotBlank()) tb.setPassword(BuildConfig.TURN_CREDENTIAL)
+            out.add(tb.createIceServer())
         }
         out
     }

@@ -183,7 +183,7 @@ class NearbyLink(private val context: Context, private val listener: Listener) {
         listener.onStatus(why)
         dialing = true
         connect(d)
-        main.postDelayed({ if (!linked) giveUpAndRescan() }, 15_000)
+        main.postDelayed({ if (!linked) giveUpAndRescan() }, 20_000)
     }
 
     /**
@@ -192,9 +192,11 @@ class NearbyLink(private val context: Context, private val listener: Listener) {
      */
     private fun tryNextCandidate() {
         if (!running || linked || dialing) return
+        val skipRegex = Regex("(?i)(epson|hp[-_ ]|brother|canon|xerox|deskjet|laserjet|officejet|bravia|tv|printer|display)")
         val next = candidates.values.firstOrNull {
             val a = it.deviceAddress
-            a != null && !tried.containsKey(a)
+            val n = it.deviceName ?: ""
+            a != null && !tried.containsKey(a) && !skipRegex.containsMatchIn(n)
         }
         if (next == null) {
             main.postDelayed({ tryNextCandidate() }, 4000)
@@ -204,7 +206,7 @@ class NearbyLink(private val context: Context, private val listener: Listener) {
         dialing = true
         next.deviceAddress?.let { tried[it] = System.currentTimeMillis() }
         connect(next)
-        main.postDelayed({ if (!linked) giveUpAndRescan() }, 14_000)
+        main.postDelayed({ if (!linked) giveUpAndRescan() }, 20_000)
     }
 
     private fun giveUpAndRescan() {
@@ -213,7 +215,7 @@ class NearbyLink(private val context: Context, private val listener: Listener) {
         runCatching { manager?.removeGroup(channel, null) }
         runCatching { serverSocket?.close() }
         serverSocket = null
-        listener.onStatus("Not an Arangam phone - looking again…")
+        listener.onStatus("Could not connect - looking again…")
         runCatching { manager?.discoverPeers(channel, null) }
         main.postDelayed({ tryNextCandidate() }, 4000)
     }
@@ -223,7 +225,7 @@ class NearbyLink(private val context: Context, private val listener: Listener) {
         val cfg = WifiP2pConfig().apply {
             deviceAddress = d.deviceAddress
             wps.setup = WpsInfo.PBC
-            groupOwnerIntent = 15
+            groupOwnerIntent = (1..14).random()
         }
         runCatching {
             m.connect(channel, cfg, object : WifiP2pManager.ActionListener {

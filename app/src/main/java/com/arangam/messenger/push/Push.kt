@@ -89,7 +89,6 @@ object Push {
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_sangam)
                 .setColor(TEAL)
-                .setSubText("Arangam")
                 .setContentTitle(peerName.ifBlank { "Arangam friend" })
                 .setContentText(label)
                 .setAutoCancel(true)
@@ -187,7 +186,6 @@ object Push {
         val me = Person.Builder().setName("You").build()
         val sender = Person.Builder().setName(peerName.ifBlank { "Arangam friend" }).setImportant(true).build()
         val style = NotificationCompat.MessagingStyle(me)
-            .setConversationTitle("Arangam · " + peerName.ifBlank { "Arangam friend" })
         synchronized(thread) {
             for (m in thread) {
                 style.addMessage(m.text, m.ts, if (m.fromMe) null else sender)
@@ -197,7 +195,6 @@ object Push {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_sangam)
             .setColor(TEAL)
-            .setSubText("Arangam")
             .setStyle(style)
             .setContentTitle(peerName.ifBlank { "Arangam friend" })
             .setContentText(text)

@@ -113,7 +113,7 @@ fun GroupInfoDialog(
                     ) {
                         SangamMark(18)
                         Text(
-                            "ARANGAM CONFLUENCE CIRCLE",
+                            "GROUP",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

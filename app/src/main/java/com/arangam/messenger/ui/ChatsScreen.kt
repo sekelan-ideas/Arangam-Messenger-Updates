@@ -134,6 +134,9 @@ fun ChatsScreen(
     var callPeerName by remember { mutableStateOf("Arangam friend") }
     var callId by remember { mutableStateOf<String?>(null) }
     var callPeerId by remember { mutableStateOf<String?>(null) }
+    var callPeerAvatarUrl by remember { mutableStateOf<String?>(null) }
+    var viewedProfile by remember { mutableStateOf<com.arangam.messenger.data.Profile?>(null) }
+    var showViewedProfile by remember { mutableStateOf(false) }
     var callActive by remember { mutableStateOf(false) }
     var callIsVideo by remember { mutableStateOf(false) }
     var callIsCaller by remember { mutableStateOf(true) }
@@ -220,7 +223,7 @@ fun ChatsScreen(
                     SangamMark(24)
                     Spacer(Modifier.width(10.dp))
                     Column {
-                        Text("Confluence Devices & Join Hub", fontWeight = FontWeight.Bold)
+                        Text("Devices & Join Hub", fontWeight = FontWeight.Bold)
                         Text(
                             "Link another phone or join a group via QR / link",
                             style = MaterialTheme.typography.labelSmall,
@@ -1028,7 +1031,16 @@ fun ChatsScreen(
                     loadCalls = { Sangam.allCalls() },
                     myId = { Sangam.userId() ?: "" },
                     onStartCall = { peerId, peerName, video ->
+                        callPeerAvatarUrl = friendChats.firstOrNull { it.peerId == peerId }?.avatarUrl
                         startCallFromTab(peerId, peerName, video)
+                    },
+                    onViewProfile = { peerId, _ ->
+                        callScope.launch {
+                            viewedProfile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                Sangam.profileOf(peerId)
+                            }
+                            if (viewedProfile != null) showViewedProfile = true
+                        }
                     },
                     onFindFriend = onNewChat
                 )
@@ -1148,6 +1160,30 @@ fun ChatsScreen(
         }
     }
 
+    if (showViewedProfile && viewedProfile != null) {
+        val prof = viewedProfile!!
+        FriendProfileDialog(
+            profile = prof,
+            onVoiceCall = {
+                showViewedProfile = false
+                callPeerAvatarUrl = prof.avatar_url
+                startCallFromTab(prof.id, prof.display_name, false)
+            },
+            onVideoCall = {
+                showViewedProfile = false
+                callPeerAvatarUrl = prof.avatar_url
+                startCallFromTab(prof.id, prof.display_name, true)
+            },
+            onBlock = {
+                callScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    Sangam.blockPeer(prof.id, prof.display_name)
+                }
+                showViewedProfile = false
+            },
+            onDismiss = { showViewedProfile = false }
+        )
+    }
+
     if (callOpen) {
         CallScreen(
             peerName = callPeerName,
@@ -1156,6 +1192,16 @@ fun ChatsScreen(
             active = callActive,
             callId = callId,
             isVideo = callIsVideo,
+            peerAvatarUrl = callPeerAvatarUrl,
+            onViewProfile = {
+                val pid = callPeerId ?: return@CallScreen
+                callScope.launch {
+                    viewedProfile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        Sangam.profileOf(pid)
+                    }
+                    if (viewedProfile != null) showViewedProfile = true
+                }
+            },
             onAnswer = {},
             onDecline = {
                 val idToEnd = callId
@@ -1543,6 +1589,7 @@ fun CallsHubView(
     loadCalls: suspend () -> List<com.arangam.messenger.data.CallRow>,
     myId: () -> String,
     onStartCall: (peerId: String, peerName: String, video: Boolean) -> Unit,
+    onViewProfile: (peerId: String, peerName: String) -> Unit = { _, _ -> },
     onFindFriend: () -> Unit
 ) {
     var calls by remember { mutableStateOf<List<com.arangam.messenger.data.CallRow>>(emptyList()) }
@@ -1582,7 +1629,7 @@ fun CallsHubView(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Arangam Confluence Lounge",
+                            "Arangam Calls",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -1597,7 +1644,7 @@ fun CallsHubView(
         }
         item(key = "quick_connect_header") {
             Text(
-                "CONFLUENCE ORBIT · QUICK DIAL",
+                "QUICK DIAL",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -1646,7 +1693,15 @@ fun CallsHubView(
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                InitialAvatar(f.peerName, size = 40)
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable { onViewProfile(f.peerId, f.peerName) }
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                Avatar(f.peerName, f.avatarUrl, size = 42)
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1675,6 +1730,7 @@ fun CallsHubView(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
+                                }
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Surface(
@@ -1722,7 +1778,7 @@ fun CallsHubView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "CALLPULSE LOG",
+                    "RECENT CALLS",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
@@ -1810,7 +1866,13 @@ fun CallsHubView(
                                     .padding(horizontal = 14.dp, vertical = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                InitialAvatar(peerName, size = 38)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable { onViewProfile(otherId, peerName) }
+                                ) {
+                                    Avatar(peerName, friend?.avatarUrl, size = 40)
+                                }
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(

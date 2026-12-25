@@ -1769,6 +1769,8 @@ fun ChatScreen(
             active = callActive,
             callId = callId,
             isVideo = callIsVideo,
+            peerAvatarUrl = vm.peer?.avatar_url,
+            onViewProfile = { showFriendProfile = true },
             onAnswer = {},
             onDecline = {
                 val idToEnd = callId

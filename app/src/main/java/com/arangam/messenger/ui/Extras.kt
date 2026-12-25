@@ -169,7 +169,7 @@ fun FriendProfileDialog(
                     ) {
                         SangamMark(18)
                         Text(
-                            "ARANGAM CONFLUENCE IDENTITY",
+                            "ARANGAM PROFILE",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

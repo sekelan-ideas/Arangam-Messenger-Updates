@@ -102,13 +102,28 @@ class WebRtcCallEngine(
 
             val pc = factory?.createPeerConnection(rtcConfig, object : PeerConnection.Observer {
                 override fun onSignalingChange(newState: PeerConnection.SignalingState?) {}
+                private var iceRestarts = 0
+                private var lastIceRestartAt = 0L
                 override fun onIceConnectionChange(newState: PeerConnection.IceConnectionState?) {
                     when (newState) {
                         PeerConnection.IceConnectionState.CONNECTED,
-                        PeerConnection.IceConnectionState.COMPLETED -> onConnectionState("Connected")
+                        PeerConnection.IceConnectionState.COMPLETED -> {
+                            iceRestarts = 0
+                            onConnectionState("Connected")
+                        }
                         PeerConnection.IceConnectionState.CHECKING -> onConnectionState("Connecting…")
                         PeerConnection.IceConnectionState.DISCONNECTED -> onConnectionState("Reconnecting…")
-                        PeerConnection.IceConnectionState.FAILED -> onConnectionState("Connection failed")
+                        PeerConnection.IceConnectionState.FAILED -> {
+                            val now = System.currentTimeMillis()
+                            if (!disposed && isCaller && iceRestarts < 2 && now - lastIceRestartAt > 2_500L) {
+                                iceRestarts++
+                                lastIceRestartAt = now
+                                onConnectionState("Reconnecting…")
+                                scope.launch { createAndSendOffer(iceRestart = true) }
+                            } else {
+                                onConnectionState("Connection failed")
+                            }
+                        }
                         else -> {}
                     }
                 }
@@ -178,13 +193,19 @@ class WebRtcCallEngine(
             scope.launch {
                 var lastId = 0L
                 var receivedValidSignal = false
+                var consecutiveAuthFailures = 0
                 val startedAt = System.currentTimeMillis()
                 while (isActive && !disposed) {
                     val (rows, authFailed) = Sangam.fetchCallSignals(callId, lastId)
                     if (authFailed) {
-                        onConnectionState("Call security verification failed")
-                        peerConnection?.close()
-                        break
+                        consecutiveAuthFailures++
+                        if (rows.isEmpty() && consecutiveAuthFailures >= 3) {
+                            onConnectionState("Call security verification failed")
+                            peerConnection?.close()
+                            break
+                        }
+                    } else {
+                        consecutiveAuthFailures = 0
                     }
                     for (r in rows) {
                         if (r.id > lastId) lastId = r.id
@@ -215,11 +236,14 @@ class WebRtcCallEngine(
         return enumerator.createCapturer(chosen, null)
     }
 
-    private fun createAndSendOffer() {
+    private fun createAndSendOffer(iceRestart: Boolean = false) {
         val pc = peerConnection ?: return
         val constraints = MediaConstraints().apply {
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", if (isVideo) "true" else "false"))
+            if (iceRestart) {
+                mandatory.add(MediaConstraints.KeyValuePair("IceRestart", "true"))
+            }
         }
         pc.createOffer(object : SimpleSdpObserver() {
             override fun onCreateSuccess(sdp: SessionDescription?) {

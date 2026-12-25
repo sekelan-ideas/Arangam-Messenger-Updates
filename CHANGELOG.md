@@ -1,5 +1,24 @@
 # Changelog
 
+## v3.2.0 — Call Reliability, Redesigned Call UI, Tap-to-View Profiles & Nearby Fix
+- **WebRTC call reliability (`Sangam.kt`, `WebRtcCallEngine.kt`):**
+  - Always include Google/Cloudflare STUN fallback servers alongside TURN credentials when `turn-credentials` omits STUN entries.
+  - Added 3-attempt retry with short backoff on `sendCallSignal()` so brief mobile packet drops don't lose SDP/ICE signaling.
+  - Added automatic ICE restart (up to 2 attempts) on `IceConnectionState.FAILED` before showing `"Connection failed"`.
+  - Guarded `authFailed` so a single transient failed row does not tear down the `PeerConnection` prematurely.
+- **Redesigned full-bleed dark-glass Call UI (`CallScreen.kt`):**
+  - Full-width frosted control dock with crisp single-line labels (`Mute`, `Camera`/`Speaker`, `Flip`, vibrant `#E53935` **End** / **Decline**, `#16A34A` **Answer**).
+  - Fixed call timer starting prematurely during `Connecting…` (now counts only once ICE reports `Connected`).
+  - Moved `"Connecting HD video…"` pill cleanly to top-center so it is never clipped behind the local PiP preview.
+- **Real avatars & tap-to-view profiles (`CallScreen.kt`, `ChatsScreen.kt`, `ChatScreen.kt`, `MainActivity.kt`):**
+  - Added real peer `Avatar` photos across Quick Dial, Call History, Incoming Call, and Active Call screens.
+  - Tapping a friend's avatar, name, or the new **Profile** button during a call or in the Calls tab opens their profile card (`FriendProfileDialog`).
+- **Nearby Wi-Fi Direct hardening (`NearbyLink.kt`):**
+  - Skipped printers/TVs/displays during discovery, randomized `groupOwnerIntent` to avoid two-phone ties, improved status text, and bumped connect timeout to 20s.
+- **Notification & UI polish (`Push.kt`, `EncryptionLabels.kt`, `ChatsScreen.kt`, `Extras.kt`, `ProfileScreen.kt`, `GroupScreens.kt`):**
+  - Fixed duplicate `Arangam Arangam` missed-call and `Arangam · <name>` chat notification titles.
+  - Cleaned leftover `"Confluence"` / `"CALLPULSE"` labels across Calls, Profiles, and Groups.
+
 ## v3.1.0 — Cryptographic & Backend Security Hardening
 - **Fail-closed call frame encryption (`Crypto.kt`, `Sangam.kt`):** `encryptCallFrame` now returns `null` on error (frames are dropped rather than falling back to plaintext) and `decryptCallFrame` rejects unencrypted payloads.
 - **Strict TOFU identity pinning (`SignalStore.kt`):** `isTrustedIdentity` now blocks outbound sending if a contact's pinned identity key unexpectedly changes until explicitly approved.

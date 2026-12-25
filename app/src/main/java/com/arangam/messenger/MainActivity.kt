@@ -430,6 +430,9 @@ private fun SangamAppRoot() {
             val rootContext = androidx.compose.ui.platform.LocalContext.current
             var incomingCall by remember { mutableStateOf<com.arangam.messenger.data.CallRow?>(null) }
             var incomingName by remember { mutableStateOf("Arangam friend") }
+            var incomingAvatarUrl by remember { mutableStateOf<String?>(null) }
+            var incomingProfile by remember { mutableStateOf<com.arangam.messenger.data.Profile?>(null) }
+            var showIncomingProfile by remember { mutableStateOf(false) }
             var incomingActive by remember { mutableStateOf(false) }
             var dismissedCallId by remember { mutableStateOf<String?>(null) }
 
@@ -448,6 +451,8 @@ private fun SangamAppRoot() {
                         }
                         if (inc != null && inc.id != dismissedCallId) {
                             val prof = withContext(Dispatchers.IO) { Sangam.profileOf(inc.caller) }
+                            incomingProfile = prof
+                            incomingAvatarUrl = prof?.avatar_url
                             incomingName = prof?.display_name ?: "Arangam friend"
                             Push.activeCallPeerId = inc.caller
                             Push.activeCallId = inc.id
@@ -474,6 +479,8 @@ private fun SangamAppRoot() {
                             val inc = withContext(Dispatchers.IO) { Sangam.incomingCall() }
                             if (inc != null && inc.id != dismissedCallId && Push.activeCallPeerId == null) {
                                 val prof = withContext(Dispatchers.IO) { Sangam.profileOf(inc.caller) }
+                                incomingProfile = prof
+                                incomingAvatarUrl = prof?.avatar_url
                                 incomingName = prof?.display_name ?: "Arangam friend"
                                 incomingActive = false
                                 Push.activeCallPeerId = inc.caller
@@ -634,6 +641,19 @@ private fun SangamAppRoot() {
                     )
                 }
             }
+            if (showIncomingProfile && incomingCall != null) {
+                val c = incomingCall!!
+                com.arangam.messenger.ui.FriendProfileDialog(
+                    profile = incomingProfile,
+                    onBlock = {
+                        rootScope.launch(Dispatchers.IO) {
+                            Sangam.blockPeer(c.caller, incomingName)
+                        }
+                        showIncomingProfile = false
+                    },
+                    onDismiss = { showIncomingProfile = false }
+                )
+            }
             incomingCall?.let { call ->
                 com.arangam.messenger.ui.CallScreen(
                     peerName = incomingName,
@@ -642,6 +662,15 @@ private fun SangamAppRoot() {
                     active = incomingActive,
                     callId = call.id,
                     isVideo = call.kind == "video",
+                    peerAvatarUrl = incomingAvatarUrl,
+                    onViewProfile = {
+                        showIncomingProfile = true
+                        if (incomingProfile == null) {
+                            rootScope.launch(Dispatchers.IO) {
+                                incomingProfile = Sangam.profileOf(call.caller)
+                            }
+                        }
+                    },
                     onAnswer = {
                         Push.cancelCallNotification(rootContext, call.caller)
                         incomingActive = true
