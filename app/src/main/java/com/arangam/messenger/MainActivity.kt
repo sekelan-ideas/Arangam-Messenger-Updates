@@ -431,7 +431,7 @@ private fun SangamAppRoot() {
             var incomingCall by remember { mutableStateOf<com.arangam.messenger.data.CallRow?>(null) }
             var incomingName by remember { mutableStateOf("Arangam friend") }
             var incomingAvatarUrl by remember { mutableStateOf<String?>(null) }
-            var incomingProfile by remember { mutableStateOf<com.arangam.messenger.data.Profile?>(null) }
+            var incomingProfile by remember { mutableStateOf<com.arangam.messenger.data.Models.Profile?>(null) }
             var showIncomingProfile by remember { mutableStateOf(false) }
             var incomingActive by remember { mutableStateOf(false) }
             var dismissedCallId by remember { mutableStateOf<String?>(null) }

@@ -135,7 +135,7 @@ fun ChatsScreen(
     var callId by remember { mutableStateOf<String?>(null) }
     var callPeerId by remember { mutableStateOf<String?>(null) }
     var callPeerAvatarUrl by remember { mutableStateOf<String?>(null) }
-    var viewedProfile by remember { mutableStateOf<com.arangam.messenger.data.Profile?>(null) }
+    var viewedProfile by remember { mutableStateOf<com.arangam.messenger.data.Models.Profile?>(null) }
     var showViewedProfile by remember { mutableStateOf(false) }
     var callActive by remember { mutableStateOf(false) }
     var callIsVideo by remember { mutableStateOf(false) }
