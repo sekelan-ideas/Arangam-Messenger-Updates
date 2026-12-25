@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.1.0 — Cryptographic & Backend Security Hardening
+- **Fail-closed call frame encryption (`Crypto.kt`, `Sangam.kt`):** `encryptCallFrame` now returns `null` on error (frames are dropped rather than falling back to plaintext) and `decryptCallFrame` rejects unencrypted payloads.
+- **Strict TOFU identity pinning (`SignalStore.kt`):** `isTrustedIdentity` now blocks outbound sending if a contact's pinned identity key unexpectedly changes until explicitly approved.
+- **CSPRNG pre-key IDs (`Crypto.kt`):** Replaced `kotlin.random.Random` with `java.security.SecureRandom` for signed and one-time pre-key ID generation.
+- **Storage overwrite protection (`supabase/migrations/0007_security_hardening.sql`):** Drops permissive `0001_init.sql` policies and locks `message-images` `INSERT`/`UPDATE`/`DELETE` to `owner = auth.uid()`.
+- **Edge Function rate limiting (`desktop-pair/index.ts`):** Added per-user sliding-window limit (10 requests / 10 minutes, HTTP 429).
+
+
 ## v3.0.0 — Full Arangam Identity Migration & Premium Inline-Reply Notifications
 - Migrated Android `applicationId`, `namespace`, Kotlin source package, and `fileprovider` to **`com.arangam.messenger`** using the updated `app/google-services.json`.
 - Migrated deep links to **`arangam://`** (with `sangam://` kept readable for older QR/invite links), Windows `appId` to **`com.arangam.messenger.desktop`**, package name to **`arangam-desktop`**, and custom protocol to **`arangam-app`**.

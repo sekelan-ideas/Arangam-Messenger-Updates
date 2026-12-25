@@ -21,6 +21,10 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const pairRateMap = new Map<string, { count: number; windowStart: number }>();
+const PAIR_WINDOW_MS = 10 * 60 * 1000;
+const PAIR_MAX_PER_WINDOW = 10;
+
 export async function handleDesktopPair(req: Request, admin: any): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -43,6 +47,17 @@ export async function handleDesktopPair(req: Request, admin: any): Promise<Respo
     const email = userData?.user?.email;
     if (userErr || !email) {
       return jsonResponse({ error: "unauthorized" }, 401);
+    }
+
+    const now = Date.now();
+    const rec = pairRateMap.get(email);
+    if (!rec || now - rec.windowStart > PAIR_WINDOW_MS) {
+      pairRateMap.set(email, { count: 1, windowStart: now });
+    } else {
+      rec.count += 1;
+      if (rec.count > PAIR_MAX_PER_WINDOW) {
+        return jsonResponse({ error: "rate_limited" }, 429);
+      }
     }
 
     const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({

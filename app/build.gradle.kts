@@ -20,8 +20,8 @@ android {
         applicationId = "com.arangam.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 146
-        versionName = "3.0.0"
+        versionCode = 147
+        versionName = "3.1.0"
 
         // Backend connection is injected at build time (CI env / -P properties).
         val supabaseUrl: String = (project.findProperty("SUPABASE_URL") as String?)

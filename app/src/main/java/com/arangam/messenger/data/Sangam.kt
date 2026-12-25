@@ -1068,7 +1068,7 @@ object Sangam {
                 }
             }
             val peerPub = resolveCallPeerPub(callId) ?: return
-            val payload = cm.encryptCallFrame(callId, peerPub, pcmB64)
+            val payload = cm.encryptCallFrame(callId, peerPub, pcmB64) ?: return // fail-closed: drop frame on crypto error
             client.from("call_chunks").insert(
                 CallChunkInsert(callId = callId, sender = me, seq = seq, pcmB64 = payload)
             )

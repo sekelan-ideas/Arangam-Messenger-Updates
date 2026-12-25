@@ -39,6 +39,8 @@ data class ReleaseNotes(val version: String, val items: List<String>)
 
 val releaseNotes: List<ReleaseNotes> = listOf(
     ReleaseNotes(BuildConfig.VERSION_NAME, listOf(
+        "Security hardening: fail-closed call encryption, strict TOFU identity pinning & Edge Function rate limits",
+        "Hardened Supabase Storage RLS migration (0007_security_hardening.sql) preventing media overwrites",
         "Full Arangam identity migration (com.arangam.messenger, arangam://, Arangam-Messenger repos)",
         "Premium Android MessagingStyle notifications with inline Reply & Mark as read",
         "Native Windows notifications with inline Reply, Mark as read & click-to-open chat",

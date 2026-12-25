@@ -73,6 +73,11 @@ class SignalStore(private val prefs: SharedPreferences) : SignalProtocolStore {
         identityKey: IdentityKey,
         direction: IdentityKeyStore.Direction
     ): Boolean {
+        val existing = getIdentity(address) ?: return true
+        // Fail-closed on outbound sending if a pinned identity key unexpectedly changed.
+        if (direction == IdentityKeyStore.Direction.SENDING) {
+            return existing == identityKey
+        }
         return true
     }
 

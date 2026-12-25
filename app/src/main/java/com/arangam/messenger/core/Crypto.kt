@@ -33,6 +33,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import java.security.SecureRandom
 import kotlin.random.Random
 
 private fun b64e(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
@@ -59,7 +60,7 @@ class CryptoManager(private val context: Context) {
         val prefs = SecureStores.secure(context)
         val identity = KeyHelper.generateIdentityKeyPair()
         val registrationId = KeyHelper.generateRegistrationId(false)
-        val spkId = Random.nextInt(1, 100000)
+        val spkId = SecureRandom().nextInt(99999) + 1
         val signedPreKey = KeyHelper.generateSignedPreKey(identity, spkId)
         prefs.edit()
             .putString(SignalStore.KEY_IDENTITY, b64e(identity.serialize()))
@@ -78,7 +79,7 @@ class CryptoManager(private val context: Context) {
         val prefs = SecureStores.secure(context)
         val stored = prefs.getString(SignalStore.KEY_IDENTITY, null) ?: return
         val identity = IdentityKeyPair(b64d(stored))
-        val spkId = Random.nextInt(1, 100000)
+        val spkId = SecureRandom().nextInt(99999) + 1
         val spk = KeyHelper.generateSignedPreKey(identity, spkId)
         prefs.edit()
             .putInt(SignalStore.KEY_CURRENT_SPK, spkId)
@@ -122,7 +123,7 @@ class CryptoManager(private val context: Context) {
             ?.one_time_prekeys?.size ?: 0
         if (remaining >= minPool) return
 
-        val startId = Random.nextInt(1, 1_000_000)
+        val startId = SecureRandom().nextInt(999_999) + 1
         val newKeys = KeyHelper.generatePreKeys(startId, targetPool - remaining)
         if (newKeys.isEmpty()) return
         for (key in newKeys) store.storePreKey(key.id, key)
@@ -183,7 +184,7 @@ class CryptoManager(private val context: Context) {
         val identity = store.getIdentityKeyPair()
         val spkId = prefs.getInt(SignalStore.KEY_CURRENT_SPK, 0)
         val signedPreKey = store.loadSignedPreKey(spkId)
-        val otp = KeyHelper.generatePreKeys(Random.nextInt(1, 1_000_000), 1)
+        val otp = KeyHelper.generatePreKeys(SecureRandom().nextInt(999_999) + 1, 1)
         otp.forEach { store.storePreKey(it.id, it) }
         return PreKeyBundleRow(
             user_id = "",
@@ -220,7 +221,7 @@ class CryptoManager(private val context: Context) {
     /** Generate and store fresh one-time pre-keys for this device's row in `devices`. */
     fun generateDeviceOneTimePreKeys(count: Int = 25): List<String> {
         ensureIdentity()
-        val startId = Random.nextInt(1, 1_000_000)
+        val startId = SecureRandom().nextInt(999_999) + 1
         val keys = KeyHelper.generatePreKeys(startId, count)
         for (key in keys) store.storePreKey(key.id, key)
         return keys.map { "${it.id}:${b64e(it.keyPair.publicKey.serialize())}" }
@@ -635,16 +636,16 @@ class CryptoManager(private val context: Context) {
         SecretKeySpec(keyBytes, "AES")
     }.getOrNull()
 
-    /** Encrypt a voice or video call frame end-to-end with AES-256-GCM. */
-    fun encryptCallFrame(callId: String, peerIdentityPubB64: String, plain: String): String = runCatching {
-        val key = deriveCallKey(callId, peerIdentityPubB64) ?: return plain
+    /** Encrypt a voice or video call frame end-to-end with AES-256-GCM (fail-closed: returns null on error). */
+    fun encryptCallFrame(callId: String, peerIdentityPubB64: String, plain: String): String? = runCatching {
+        val key = deriveCallKey(callId, peerIdentityPubB64) ?: return null
         val myPubB64 = localIdentityPubB64()
         val iv = ByteArray(12).also { java.security.SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
         val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         "E:$myPubB64:${b64e(iv)}:${b64e(ct)}"
-    }.getOrDefault(plain)
+    }.getOrNull()
 
     /** Decrypt an incoming E2EE voice or video call frame. Returns Pair(decryptedPlain, senderPubB64). */
     fun decryptCallFrame(callId: String, defaultPeerPubB64: String?, payload: String): Pair<String?, String?> {
@@ -652,7 +653,7 @@ class CryptoManager(private val context: Context) {
             val kPub = payload.substring(2).trim()
             return null to kPub.ifEmpty { null }
         }
-        if (!payload.startsWith("E:")) return payload to null
+        if (!payload.startsWith("E:")) return null to null // fail-closed: reject unencrypted call frames
         return runCatching {
             val parts = payload.substring(2).split(":")
             val (senderPub, ivB64, ctB64) = when {
