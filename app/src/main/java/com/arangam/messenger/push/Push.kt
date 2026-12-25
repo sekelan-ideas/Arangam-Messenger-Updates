@@ -87,7 +87,7 @@ object Push {
             )
             val label = if (isVideo) "Missed video call" else "Missed voice call"
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_sangam)
+                .setSmallIcon(R.drawable.ic_stat_arangam)
                 .setColor(TEAL)
                 .setContentTitle(peerName.ifBlank { "Arangam friend" })
                 .setContentText(label)
@@ -155,7 +155,7 @@ object Push {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
         val replyAction = NotificationCompat.Action.Builder(
-            R.drawable.ic_stat_sangam,
+            R.drawable.ic_stat_arangam,
             "Reply",
             replyPending
         )
@@ -175,7 +175,7 @@ object Push {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val readAction = NotificationCompat.Action.Builder(
-            R.drawable.ic_stat_sangam,
+            R.drawable.ic_stat_arangam,
             "Mark as read",
             readPending
         )
@@ -193,7 +193,7 @@ object Push {
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_sangam)
+            .setSmallIcon(R.drawable.ic_stat_arangam)
             .setColor(TEAL)
             .setStyle(style)
             .setContentTitle(peerName.ifBlank { "Arangam friend" })
@@ -422,7 +422,7 @@ class PushService : FirebaseMessagingService() {
                 .forIncomingCall(callerPerson, declinePending, answerPending)
                 .setIsVideo(body.contains("Incoming video call"))
             val callCard = NotificationCompat.Builder(this, Push.CALL_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_sangam)
+                .setSmallIcon(R.drawable.ic_stat_arangam)
                 .setColor(0xFF3CB3D6.toInt())
                 .setSubText("Arangam Call")
                 .setContentTitle(title)

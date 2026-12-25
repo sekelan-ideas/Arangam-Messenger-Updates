@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.2.1 — Arangam Notification Icon & Push Branding
+- **Arangam status-bar notification icon (`ic_stat_arangam.png`, `Push.kt`, `AndroidManifest.xml`):** Generated pure-white-on-transparent Arangam logo icons across all Android densities (`mdpi`–`xxxhdpi`), switched `Push.kt` to `R.drawable.ic_stat_arangam`, and added `com.google.firebase.messaging.default_notification_icon` + accent color metadata.
+- **Push Edge Function (`supabase/functions/push/index.ts`):** Updated fallback notification title and caller name from `Sangam` to `Arangam`.
+
 ## v3.2.0 — Call Reliability, Redesigned Call UI, Tap-to-View Profiles & Nearby Fix
 - **WebRTC call reliability (`Sangam.kt`, `WebRtcCallEngine.kt`):**
   - Always include Google/Cloudflare STUN fallback servers alongside TURN credentials when `turn-credentials` omits STUN entries.

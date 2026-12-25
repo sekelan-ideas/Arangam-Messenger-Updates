@@ -1,4 +1,4 @@
-// Sangam push notification sender (Supabase Edge Function).
+// Arangam push notification sender (Supabase Edge Function).
 //
 // One-time setup:
 //   1. Firebase console -> Project settings -> Service accounts ->
@@ -131,14 +131,14 @@ Deno.serve(async (req) => {
               ttl: isCall ? "45s" : "3600s",
             },
             data: {
-              title: `Sangam \u2014 ${sender?.display_name ?? "New message"}`,
+              title: `Arangam \u2014 ${sender?.display_name ?? "New message"}`,
               body: isCall
                 ? (call_kind === "video" ? "Incoming video call" : "Incoming voice call")
                 : "You have a new message",
               // `to` is the RECIPIENT, so this opened a chat with yourself.
               // The notification should open the conversation with the sender.
               peer: user.id,
-              caller_name: sender?.display_name ?? "Sangam friend",
+              caller_name: sender?.display_name ?? "Arangam friend",
               type: isCall ? "call" : "message",
               ...(call_id ? { call_id: String(call_id) } : {}),
               ...(call_kind ? { call_kind: String(call_kind) } : {}),

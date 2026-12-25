@@ -33,6 +33,13 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Sangam">
 
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_arangam" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/sangam_teal" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
